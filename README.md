@@ -46,3 +46,9 @@ src/
 ```
 
 See `TEAM_SPLIT.md` for who owns which part and what to say about it.
+
+
+## v5 additions
+
+See `UPGRADES_V5.md`. New pages: Events (`/events`), Approvals (`/approvals`), Reports (`/reports`), Directory (`/directory`).
+Run `npm test` for the tests. Copy `.env.example` to `.env` before deploying to Vercel.

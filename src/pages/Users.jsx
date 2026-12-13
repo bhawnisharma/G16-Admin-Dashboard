@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import UserTable from "../components/UserTable.jsx";
 import UserForm from "../components/UserForm.jsx";
-import { users as initialUsers } from "../data/mockUsers.js";
+import { useStore } from "../store/useStore.js";
+import { useToast } from "../context/ToastContext.jsx";
 
 const columns = [
   { key: "id", label: "ID" },
@@ -27,7 +28,12 @@ export default function Users({ setPageName, role }) {
     setPageName("Users");
   }, [setPageName]);
 
-  const [users, setUsers] = useState(initialUsers);
+  const users = useStore((s) => s.users);
+  const addUser = useStore((s) => s.addUser);
+  const updateUser = useStore((s) => s.updateUser);
+  const removeUser = useStore((s) => s.removeUser);
+  const restoreUser = useStore((s) => s.restoreUser);
+  const toast = useToast();
   const [editingUser, setEditingUser] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -41,19 +47,20 @@ export default function Users({ setPageName, role }) {
   }, []);
 
   function handleSaveEdit(updatedUser) {
-    setUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+    updateUser(updatedUser);
     setEditingUser(null);
+    toast("User updated");
   }
 
   function handleSaveNew(newUser) {
-    const nextId = Math.max(...users.map((u) => u.id)) + 1;
-    setUsers((prev) => [...prev, { ...newUser, id: nextId }]);
+    addUser(newUser);
     setShowAddForm(false);
+    toast("User added");
   }
 
   function handleDelete(row) {
     const index = users.findIndex((u) => u.id === row.id);
-    setUsers((prev) => prev.filter((u) => u.id !== row.id));
+    removeUser(row.id);
 
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current = setTimeout(() => setPendingDelete(null), UNDO_WINDOW_MS);
@@ -63,19 +70,17 @@ export default function Users({ setPageName, role }) {
   function handleUndoDelete() {
     if (!pendingDelete) return;
     clearTimeout(undoTimerRef.current);
-    setUsers((prev) => {
-      const next = [...prev];
-      next.splice(pendingDelete.index, 0, pendingDelete.user);
-      return next;
-    });
+    restoreUser(pendingDelete.user, pendingDelete.index);
     setPendingDelete(null);
   }
 
   return (
     <div>
       <div className="page-header">
-        <h2>Users</h2>
-        
+        <div>
+          <h2>Users</h2>
+          <p className="page-sub">{users.length} people on campus. Search, filter, edit and export.</p>
+        </div>
         {role === "admin" && (
           <button className="btn btn--primary" onClick={() => setShowAddForm(true)}>
             + Add user

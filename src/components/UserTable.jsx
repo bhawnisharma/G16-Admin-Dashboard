@@ -1,10 +1,8 @@
 // Owner: Manya - data grid
-// Ye file kya karti hai: table dikhati hai jisme search, filter, sort aur pagination hai
-// Isme useState hain: search, filters, sort, page aur selected rows ke liye
-// Ye Users.jsx se judi hai, jo ise columns aur data deta hai
 
 import { useEffect, useRef, useState } from "react";
 import { exportCsv } from "../utils/exportCsv.js";
+import useDebounce from "../hooks/useDebounce.js";
 
 const PAGE_SIZE = 8;
 const FAKE_LOAD_DELAY_MS = 600;
@@ -18,6 +16,7 @@ export default function UserTable({
   pauseHighlightClear = false,
 }) {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [columnFilters, setColumnFilters] = useState({});
   const [activeQuickFilter, setActiveQuickFilter] = useState(null);
   const [sortKey, setSortKey] = useState(null);
@@ -62,8 +61,8 @@ export default function UserTable({
   }, [highlightedId, pauseHighlightClear]);
 
   let visibleRows = rows.filter((row) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    if (!debouncedSearch.trim()) return true;
+    const q = debouncedSearch.toLowerCase();
     return columns.some((col) => String(row[col.key] ?? "").toLowerCase().includes(q));
   });
 
@@ -158,7 +157,8 @@ export default function UserTable({
           <input
             ref={searchInputRef}
             type="text"
-placeholder="Search users... (press / to focus)"            value={search}
+            placeholder="Search all columns... (press / to focus)"
+            value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
@@ -253,7 +253,18 @@ placeholder="Search users... (press / to focus)"            value={search}
                     />
                   </td>
                   {columns.map((col) => (
-                    <td key={col.key}>{row[col.key]}</td>
+                    <td key={col.key} data-col={col.key}>
+                      {col.key === "role" || col.key === "gender" ? (
+                        <span className={`badge badge--${row[col.key]}`}>{row[col.key]}</span>
+                      ) : col.key === "firstName" ? (
+                        <span className="cell-person">
+                          <i>{row.firstName[0]}</i>
+                          {row.firstName}
+                        </span>
+                      ) : (
+                        row[col.key]
+                      )}
+                    </td>
                   ))}
                   <td className="data-table__row-actions">
                     <button className="btn btn--small" onClick={() => handleEditClick(row)}>
